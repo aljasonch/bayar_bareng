@@ -1,38 +1,47 @@
 import { formatRp } from '@/lib/money'
-import type { Bill, BillTotals } from '@/lib/types'
+import type { Bill, BillTotals, Person } from '@/lib/types'
 
 export function formatBillDate(date: string): string {
   const d = new Date(`${date}T00:00:00`)
   return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+/** Who pays how much and to whom comes first: WhatsApp hides the end of long messages. "- " at the line start is its bullet. */
 export function whatsappText(bill: Bill, totals: BillTotals): string {
-  const lines = ['*Bilbil - Split Bill*', `Tanggal split: ${formatBillDate(bill.date)}`]
-  if (bill.mode === 'kopken') lines.push(`Store: Kopi Kenangan (${bill.outlet === 'mall' ? 'Mall Store' : 'Normal Store'})`)
-  if (bill.payerName) {
-    lines.push(`Ditalangi oleh: *${bill.payerName}*`)
-    if (bill.payerAccount) lines.push(`No. Rek: ${bill.payerAccount}`)
+  const kopken = bill.mode === 'kopken'
+  // Trimmed, because "*Jason *" does not turn bold in WhatsApp.
+  const payer = bill.payerName?.trim()
+  const account = bill.payerAccount?.trim()
+  const nameOf = (person: Person) => person.name || 'Tanpa nama'
+  const lines = [`*Bilbil - Patungan${kopken ? ' Kopi Kenangan' : ''}*`, `${formatBillDate(bill.date)}${kopken && bill.outlet === 'mall' ? ' · Mall store' : ''}`, '']
+
+  if (payer) {
+    lines.push(`*Transfer ke ${payer}*`)
+    if (account) lines.push(`No. rekening: ${account}`)
+    lines.push('')
   }
-  lines.push('')
+
+  bill.people.forEach((person, i) => {
+    const amount = formatRp(totals.perPerson[i].final)
+    const isPayer = !!payer && person.name.toLowerCase() === payer.toLowerCase()
+    lines.push(`- ${nameOf(person)}: ${isPayer ? `${amount} (yang nalangin)` : `*${amount}*`}`)
+  })
+  const saved = totals.appDiscount + totals.paymentDiscount + totals.cashback
+  lines.push(`Total ${formatRp(totals.perPerson.reduce((s, p) => s + p.final, 0))}${saved > 0 ? `, sudah hemat ${formatRp(saved)} dari promo` : ''}`)
 
   bill.people.forEach((person, i) => {
     const share = totals.perPerson[i]
-    lines.push(`*${person.name || 'Tanpa nama'}*`)
+    lines.push('', `*Rincian ${nameOf(person)}*`)
     for (const item of bill.items.filter((it) => it.assignees.includes(person.id))) {
       const n = item.assignees.length
-      lines.push(`  - ${item.name || 'Item'}${n > 1 ? ` (1/${n})` : ''}: ${formatRp(Math.round(item.price / n))}`)
-      if (item.detail) lines.push(`    ${item.detail}`)
+      lines.push(`- ${item.name || 'Item'}${item.detail ? ` (${item.detail})` : ''}${n > 1 ? `, dibagi ${n} orang` : ''}: ${formatRp(Math.round(item.price / n))}`)
     }
-    if (share.appDiscount > 0) lines.push(`  Diskon: -${formatRp(share.appDiscount)}`)
-    if (share.fees > 0) lines.push(`  Ongkir & biaya: +${formatRp(share.fees)}`)
-    if (share.paymentDiscount > 0) lines.push(`  Promo bayar: -${formatRp(share.paymentDiscount)}`)
-    if (share.cashback > 0) lines.push(`  Cashback: -${formatRp(share.cashback)}`)
-    lines.push(`  *Bayar: ${formatRp(share.final)}*`, '')
+    if (share.appDiscount > 0) lines.push(`- Promo aplikasi: -${formatRp(share.appDiscount)}`)
+    if (share.fees > 0) lines.push(`- Ongkir & biaya: +${formatRp(share.fees)}`)
+    if (share.paymentDiscount > 0) lines.push(`- Promo pembayaran: -${formatRp(share.paymentDiscount)}`)
+    if (share.cashback > 0) lines.push(`- Cashback poin: -${formatRp(share.cashback)}`)
+    lines.push(`Jadi ${formatRp(share.final)}`)
   })
-
-  lines.push(`*Total: ${formatRp(totals.perPerson.reduce((s, p) => s + p.final, 0))}*`)
-  const saved = totals.appDiscount + totals.paymentDiscount + totals.cashback
-  if (saved > 0) lines.push(`Total hemat: ${formatRp(saved)}`)
   return lines.join('\n')
 }
 

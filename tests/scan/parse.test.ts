@@ -29,6 +29,16 @@ test('rejects missing items, empty items, bad total and qty < 1', () => {
   expect(() => parseScannedReceipt(null)).toThrow(ScanParseError)
 })
 
+test('a promo read with a minus sign is still a discount', () => {
+  expect(parseScannedReceipt({ ...receipt2, promo: -34000 }).promo).toBe(34000)
+})
+
+test('rejects a price read as the quantity, which would create thousands of items', () => {
+  const qty = (n: number) => parseScannedReceipt({ ...receipt2, items: [{ qty: n, name: 'Mantan', lineTotal: 25000 }] })
+  expect(qty(99).items[0].qty).toBe(99)
+  expect(() => qty(25000)).toThrow(ScanParseError)
+})
+
 test('unknown order type falls back to pickup', () => {
   expect(parseScannedReceipt({ ...receipt2, orderType: 'dine-in' }).orderType).toBe('pickup')
 })

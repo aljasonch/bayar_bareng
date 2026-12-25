@@ -4,6 +4,8 @@ import { useState } from 'react'
 import MoneyInput from '@/components/ui/MoneyInput'
 import PersonChip from '@/components/ui/PersonChip'
 import Stepper from '@/components/ui/Stepper'
+import { toast } from '@/components/ui/Toaster'
+import { createId } from '@/lib/id'
 import type { FlowCtx } from '@/components/flow/SplitFlow'
 
 /** Add an item by hand. Qty N adds N separate units so each can go to a different person. */
@@ -17,8 +19,9 @@ export default function ManualItemForm({ bill, dispatch }: Pick<FlowCtx, 'bill' 
     e.preventDefault()
     if (!name.trim() || price <= 0) return
     const valid = assignees.filter((a) => bill.people.some((p) => p.id === a))
-    const items = Array.from({ length: qty }, () => ({ id: crypto.randomUUID(), name: name.trim(), price, assignees: valid }))
+    const items = Array.from({ length: qty }, () => ({ id: createId(), name: name.trim(), price, assignees: valid }))
     dispatch({ type: 'addItems', items })
+    toast(`${name.trim()} ditambahkan`)
     setName('')
     setPrice(0)
     setQty(1)
@@ -26,7 +29,7 @@ export default function ManualItemForm({ bill, dispatch }: Pick<FlowCtx, 'bill' 
 
   return (
     <form onSubmit={submit} className="card space-y-3 p-4">
-      <div className="grid grid-cols-[1fr_8.5rem] gap-2">
+      <div className="grid grid-cols-[1fr_9.5rem] gap-2">
         <input className="field" placeholder="Nama item" aria-label="Nama item" value={name} onChange={(e) => setName(e.target.value)} />
         <MoneyInput value={price} onChange={setPrice} placeholder="Harga satuan" aria-label="Harga satuan" />
       </div>

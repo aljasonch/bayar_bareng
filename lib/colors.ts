@@ -2,7 +2,6 @@
 // The RGB values live in app/globals.css so the app palette stays centralized.
 
 export type PersonColor = {
-  name: string
   /** Solid swatch for bars, dots, avatars. */
   base: string
   /** Soft tint used as a background behind base. */
@@ -10,7 +9,6 @@ export type PersonColor = {
 }
 
 const personColor = (name: string): PersonColor => ({
-  name,
   base: `rgb(var(--color-person-${name}) / 1)`,
   soft: `rgb(var(--color-person-${name}-soft) / 1)`,
 })

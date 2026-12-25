@@ -1,26 +1,36 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
-import { Check, MessageCircle, RotateCcw } from 'lucide-react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { Check, Copy, RotateCcw } from 'lucide-react'
 import BilbilLogo from '@/components/BilbilLogo'
+import WhatsAppLogo from '@/components/WhatsAppLogo'
 import PersonChip from '@/components/ui/PersonChip'
+import { toast } from '@/components/ui/Toaster'
 import { getPersonColor } from '@/lib/colors'
 import { formatRp } from '@/lib/money'
-import { formatBillDate, whatsappUrl } from '@/lib/bill/whatsapp'
+import { formatBillDate, whatsappText, whatsappUrl } from '@/lib/bill/whatsapp'
+import { copyText } from '@/lib/clipboard'
 import { saveToHistory } from '@/lib/storage/history'
 import type { Bill, BillTotals } from '@/lib/types'
 
+/** `onReset` is only passed for a bill in progress; a bill opened from history is already saved. */
 type Props = { bill: Bill; totals: BillTotals; onReset?: () => void }
 
 /** Final split: receipt, proportion bar, per-person breakdown, WhatsApp and save. Also used by history. */
 export default function ResultView({ bill, totals, onReset }: Props) {
   const [saved, setSaved] = useState(false)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const t = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(t)
+  }, [copied])
   const sum = totals.perPerson.reduce((s, p) => s + p.final, 0)
   const saving = totals.appDiscount + totals.paymentDiscount + totals.cashback
 
   return (
     <div className="space-y-5">
-      <div className="card-receipt anim-rise">
+      <div className="card-receipt anim-print">
         <div className="flex items-center gap-2 text-sm text-muted">
           <BilbilLogo className="h-5 w-5 text-accent" />
           <span>{formatBillDate(bill.date)}</span>
@@ -45,25 +55,49 @@ export default function ResultView({ bill, totals, onReset }: Props) {
 
       <div className="grid grid-cols-2 gap-2">
         <a href={whatsappUrl(bill, totals)} target="_blank" rel="noreferrer" className="btn-wa">
-          <MessageCircle size={18} /> Kirim WA
+          <WhatsAppLogo className="h-5 w-5" /> Kirim WA
         </a>
         <button
           type="button"
           className="btn-secondary min-h-12"
-          disabled={saved}
-          onClick={() => {
-            saveToHistory({ bill, totals })
-            setSaved(true)
+          onClick={async () => {
+            if (await copyText(whatsappText(bill, totals))) setCopied(true)
+            else toast('Gagal menyalin. Coba lagi, atau pakai Kirim WA.')
           }}
         >
-          {saved ? (
+          {copied ? (
             <>
-              <Check size={16} /> Tersimpan
+              <Check size={18} className="anim-pop" /> Tersalin
             </>
           ) : (
-            'Simpan ke riwayat'
+            <>
+              <Copy size={18} /> Salin teks
+            </>
           )}
         </button>
+        {onReset && (
+          <button
+            type="button"
+            className="btn-secondary col-span-2 min-h-12"
+            disabled={saved}
+            onClick={() => {
+              try {
+                saveToHistory({ bill, totals })
+                setSaved(true)
+              } catch {
+                toast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.')
+              }
+            }}
+          >
+            {saved ? (
+              <>
+                <Check size={16} className="anim-pop" /> Tersimpan
+              </>
+            ) : (
+              'Simpan ke riwayat'
+            )}
+          </button>
+        )}
       </div>
 
       <ul className="space-y-3">

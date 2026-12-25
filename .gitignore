@@ -41,11 +41,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /docs/*
-!/docs/supabase/
 .agents/
 
 
 .superpowers/
 
-# Firebase service account for the migration script
+# Firebase service account keys
 service-account*.json

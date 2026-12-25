@@ -5,18 +5,18 @@ import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { db } from '@/lib/firebase/client'
 import { errorText } from '@/lib/admin/firestore'
 import { DEFAULT_OUTLET } from '@/lib/catalog/firestore'
+import { SIZES } from '@/lib/catalog/menu-item'
 import MoneyInput from '@/components/ui/MoneyInput'
 import type { OutletConfig, Size } from '@/lib/types'
 
-const SIZES: Size[] = ['R', 'L', 'J']
-
 export default function OutletConfigPage() {
-  const [config, setConfig] = useState<OutletConfig>(DEFAULT_OUTLET)
+  // null until loaded: saving before that would overwrite the real settings with defaults.
+  const [config, setConfig] = useState<OutletConfig | null>(null)
   const [message, setMessage] = useState('')
 
   useEffect(() => {
     getDoc(doc(db, 'config', 'outlet'))
-      .then((snap) => snap.exists() && setConfig({ ...DEFAULT_OUTLET, ...(snap.data() as Partial<OutletConfig>) }))
+      .then((snap) => setConfig({ ...DEFAULT_OUTLET, ...(snap.data() as Partial<OutletConfig> | undefined) }))
       .catch((e) => setMessage(errorText(e)))
   }, [])
 
@@ -30,7 +30,9 @@ export default function OutletConfigPage() {
     }
   }
 
-  function toggleSize(s: Size) {
+  if (!config) return <p className="text-sm text-muted">{message || 'Memuat…'}</p>
+
+  const toggleSize = (s: Size) => {
     const has = config.availableSizes.includes(s)
     setConfig({ ...config, availableSizes: has ? config.availableSizes.filter((x) => x !== s) : SIZES.filter((x) => x === s || config.availableSizes.includes(x)) })
   }

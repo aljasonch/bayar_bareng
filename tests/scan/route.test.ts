@@ -41,6 +41,7 @@ test('returns the parsed receipt on success', async () => {
   expect((await res.json()).receipt).toEqual(receipt2)
   const call = generateContent.mock.calls[0][0]
   expect(call.config.responseMimeType).toBe('application/json')
+  expect(call.config.httpOptions.timeout).toBe(30_000)
   expect(call.contents[0].inlineData.mimeType).toBe('image/png')
 })
 
@@ -76,7 +77,7 @@ test('a busy model (503) falls back to the backup model once', async () => {
   const res = await POST(req(png()))
   expect(res.status).toBe(200)
   expect(generateContent).toHaveBeenCalledTimes(2)
-  expect(generateContent.mock.calls[1][0].model).toBe('gemini-2.5-flash-lite')
+  expect(generateContent.mock.calls[1][0].model).toBe('gemini-3.1-flash-lite')
 })
 
 test('a non-overload error does not retry', async () => {

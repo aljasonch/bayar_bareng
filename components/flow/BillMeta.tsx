@@ -17,11 +17,10 @@ export default function BillMeta({ bill, dispatch }: Pick<FlowCtx, 'bill' | 'dis
           <input className="field mt-1" placeholder="Opsional" value={bill.payerName ?? ''} onChange={(e) => dispatch({ type: 'setMeta', payerName: e.target.value })} />
         </label>
         <label className="text-sm">
-          No. rekening
+          Bank & no. rekening
           <input
             className="field num mt-1 disabled:opacity-50"
-            placeholder="Opsional"
-            inputMode="numeric"
+            placeholder="BCA 12345678"
             disabled={!bill.payerName?.trim()}
             value={bill.payerAccount ?? ''}
             onChange={(e) => dispatch({ type: 'setMeta', payerAccount: e.target.value })}

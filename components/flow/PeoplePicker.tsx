@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Plus, Settings2, X } from 'lucide-react'
 import PersonChip from '@/components/ui/PersonChip'
+import { createId } from '@/lib/id'
 import { getProfiles, normalizeName, saveProfiles } from '@/lib/storage/profiles'
 import type { FlowCtx } from '@/components/flow/SplitFlow'
 import type { Profile } from '@/lib/types'
@@ -23,11 +24,11 @@ export default function PeoplePicker({ bill, dispatch }: Pick<FlowCtx, 'bill' | 
     if (!clean) return
     let profile = roster.find((p) => p.name.toLowerCase() === clean.toLowerCase())
     if (!profile) {
-      profile = { id: crypto.randomUUID(), name: clean }
+      profile = { id: createId(), name: clean }
       persist([...roster, profile])
     }
     if (!bill.people.some((p) => p.profileId === profile!.id)) {
-      dispatch({ type: 'addPerson', person: { id: crypto.randomUUID(), name: profile.name, profileId: profile.id } })
+      dispatch({ type: 'addPerson', person: { id: createId(), name: profile.name, profileId: profile.id } })
     }
     setName('')
   }
@@ -93,7 +94,11 @@ export default function PeoplePicker({ bill, dispatch }: Pick<FlowCtx, 'bill' | 
                 aria-label={`Ganti nama ${p.name}`}
                 onBlur={(e) => {
                   const clean = normalizeName(e.target.value)
-                  if (!clean || clean === p.name) return
+                  if (!clean || roster.some((r) => r.id !== p.id && r.name.toLowerCase() === clean.toLowerCase())) {
+                    e.target.value = p.name
+                    return
+                  }
+                  if (clean === p.name) return
                   persist(roster.map((r) => (r.id === p.id ? { ...r, name: clean } : r)))
                   bill.people.filter((person) => person.profileId === p.id).forEach((person) => dispatch({ type: 'renamePerson', id: person.id, name: clean }))
                 }}

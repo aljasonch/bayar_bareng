@@ -24,7 +24,7 @@ export default function ItemList({ bill, dispatch, validation }: Pick<FlowCtx, '
               <button
                 type="button"
                 onClick={() => setOpenId(item.id)}
-                className={`card block w-full p-3.5 text-left transition-colors hover:border-accent/40 ${unassigned ? 'border-accent/60 ring-1 ring-accent/30' : ''}`}
+                className={`card block w-full p-3.5 text-left hover:border-accent/40 ${unassigned ? 'border-accent/60 ring-1 ring-accent/30' : ''}`}
               >
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">

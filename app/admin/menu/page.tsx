@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 import { removeDoc, saveDoc, useCollection } from '@/lib/admin/firestore'
+import { SIZES } from '@/lib/catalog/menu-item'
 import { formatRp } from '@/lib/money'
 import MoneyInput from '@/components/ui/MoneyInput'
 import type { Category, MenuItem, Size } from '@/lib/types'
 
-const SIZES: Size[] = ['R', 'L', 'J']
 const FLAGS = [
   ['isBaristaChoice', 'Barista choice'],
   ['isNew', 'Baru'],
@@ -61,10 +61,11 @@ export default function MenuPage() {
       {menu.error && <p className="text-sm text-danger">{menu.error}</p>}
 
       {form && (
-        <form onSubmit={save} className="card space-y-3 p-4">
+        <form key={form.id} onSubmit={save} className="card space-y-3 p-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_12rem_6rem]">
-            <input className="field" placeholder="Nama menu" aria-label="Nama menu" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            <input autoFocus className="field" placeholder="Nama menu" aria-label="Nama menu" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
             <select className="field" aria-label="Kategori" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} required>
+              <option value="">Pilih kategori</option>
               {cats.items.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}

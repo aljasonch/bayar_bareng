@@ -86,7 +86,7 @@ On Kopi Kenangan receipts, **Take Away is already inside Subtotal**. Mall outlet
   - An admin is a user with a doc at `admins/{uid}`. `firestore.rules` allows public reads of the catalog, and only admins can write.
 - **AI receipt scan uses Gemini (free tier), not Claude or other paid APIs.**
   - It runs only server-side, in `app/api/scan/route.ts`.
-  - The key is `GEMINI_API_KEY`. The model is `GEMINI_MODEL`, default `gemini-3.5-flash-lite`, falling back to `gemini-2.5-flash-lite` on 503/429.
+  - The key is `GEMINI_API_KEY`. The model is `GEMINI_MODEL`, default `gemini-3.5-flash-lite`, falling back to `gemini-3.1-flash-lite` on 503/429.
 - Hosting: **Vercel**.
 
 ## Security & Working rules

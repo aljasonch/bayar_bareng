@@ -7,11 +7,13 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  description?: string
+  description?: React.ReactNode
+  /** Keep full height, so the sheet does not jump when its content gets shorter (e.g. while searching). */
+  tall?: boolean
   children: React.ReactNode
 }
 
-export default function Sheet({ open, onOpenChange, title, description, children }: Props) {
+export default function Sheet({ open, onOpenChange, title, description, tall, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -31,9 +33,11 @@ export default function Sheet({ open, onOpenChange, title, description, children
         e.preventDefault()
         onOpenChange(false)
       }}
+      // The browser may close it without a cancel event. The event arrives late, so ignore it if the sheet is open again.
+      onClose={() => !ref.current?.open && onOpenChange(false)}
       onClick={(e) => e.target === ref.current && onOpenChange(false)}
     >
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className={`sheet-panel ${tall ? 'sheet-panel-tall' : ''}`}>
         <div className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-line" />
         <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-4">
           <div className="min-w-0">

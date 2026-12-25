@@ -43,11 +43,15 @@ export default function PromoPicker({ bill, dispatch, totals, combos = [] }: Pro
                 key={c.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => dispatch({ type: 'applyCombo', combo: c })}
+                onClick={() => {
+                  if (!active) return dispatch({ type: 'applyCombo', combo: c })
+                  dispatch({ type: 'setAppPromo', promo: { kind: 'none' } })
+                  dispatch({ type: 'setPaymentPromo', promo: { kind: 'none' } })
+                }}
                 className={`option-card flex items-center gap-3 ${active ? 'option-card-active' : ''}`}
               >
                 <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border ${active ? 'border-accent bg-accent text-onAccent' : 'border-line'}`}>
-                  {active && <Check size={12} />}
+                  {active && <Check size={12} className="anim-pop" />}
                 </span>
                 <span className="min-w-0">
                   <span className="block font-medium">{c.name}</span>

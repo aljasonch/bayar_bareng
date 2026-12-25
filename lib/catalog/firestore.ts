@@ -1,8 +1,9 @@
 import { collection, doc, getDoc, getDocs, orderBy, query } from 'firebase/firestore'
+import { SIZES } from '@/lib/catalog/menu-item'
 import { db } from '@/lib/firebase/client'
 import type { Catalog, Category, MenuItem, ModifierGroup, OutletConfig, PromoCombo } from '@/lib/types'
 
-export const DEFAULT_OUTLET: OutletConfig = { mallAdjustment: 2000, availableSizes: ['R', 'L', 'J'] }
+export const DEFAULT_OUTLET: OutletConfig = { mallAdjustment: 2000, availableSizes: SIZES }
 
 async function list<T>(name: string): Promise<T[]> {
   const snap = await getDocs(query(collection(db, name), orderBy('sortOrder')))

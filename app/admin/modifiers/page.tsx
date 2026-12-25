@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { removeDoc, saveDoc, useCollection } from '@/lib/admin/firestore'
+import { createId } from '@/lib/id'
 import { formatRp } from '@/lib/money'
 import MoneyInput from '@/components/ui/MoneyInput'
 import type { Modifier, ModifierGroup } from '@/lib/types'
@@ -54,7 +55,7 @@ export default function ModifiersPage() {
             <button
               type="button"
               className="btn-ghost btn-sm"
-              onClick={() => setEditing({ groupId: g.id, mod: { id: crypto.randomUUID(), name: '', price: 0, sortOrder: g.modifiers.length } })}
+              onClick={() => setEditing({ groupId: g.id, mod: { id: createId(), name: '', price: 0, sortOrder: g.modifiers.length } })}
             >
               Tambah modifier
             </button>
@@ -68,8 +69,8 @@ export default function ModifiersPage() {
           </div>
 
           {editing?.groupId === g.id && (
-            <form onSubmit={saveMod} className="mt-3 grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
-              <input className="field" placeholder="Nama" aria-label="Nama modifier" value={editing.mod.name} onChange={(e) => setEditing({ ...editing, mod: { ...editing.mod, name: e.target.value } })} required />
+            <form key={editing.mod.id} onSubmit={saveMod} className="mt-3 grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
+              <input autoFocus className="field" placeholder="Nama" aria-label="Nama modifier" value={editing.mod.name} onChange={(e) => setEditing({ ...editing, mod: { ...editing.mod, name: e.target.value } })} required />
               <MoneyInput aria-label="Harga" value={editing.mod.price} onChange={(price) => setEditing({ ...editing, mod: { ...editing.mod, price } })} />
               <div className="flex gap-2">
                 <button className="btn-primary">Simpan</button>

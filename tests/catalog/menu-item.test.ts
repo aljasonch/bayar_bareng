@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { buildMenuBillItem, repriceForOutlet } from '@/lib/catalog/menu-item'
+import { describe, expect, test } from 'vitest'
+import { buildMenuBillItem, repriceForOutlet, searchMenu } from '@/lib/catalog/menu-item'
 import type { MenuItem, Modifier } from '@/lib/types'
 
 const mantan: MenuItem = { id: 'm1', name: 'Kopi Kenangan Mantan', categoryId: 'c', prices: { R: 19000, L: 25000 }, sortOrder: 0 }
@@ -40,4 +40,30 @@ test('repriceForOutlet recomputes catalog items and leaves manual/scanned items 
   expect(out[0].assignees).toEqual(['p'])
   expect(out[0].id).toBe('a')
   expect(out[1]).toBe(items[1])
+})
+
+test('an item whose size or modifier the admin removed keeps its price instead of getting cheaper', () => {
+  const catalog = {
+    categories: [], menu: [{ ...mantan, prices: { R: 19000 } }], outlet: { mallAdjustment: 2000, availableSizes: [] },
+    modifierGroups: [{ id: 'g', name: 'Add on', sortOrder: 0, modifiers: [shot] }],
+  }
+  const noSize = { id: 'a', name: 'Mantan', price: 25000, assignees: [], catalog: { menuItemId: 'm1', size: 'L' as const, modifierIds: [] } }
+  const noModifier = { id: 'b', name: 'Mantan', price: 24000, assignees: [], catalog: { menuItemId: 'm1', size: 'R' as const, modifierIds: ['x2'] } }
+  expect(repriceForOutlet([noSize, noModifier], catalog, 'mall').map((i) => i.price)).toEqual([25000, 24000])
+})
+
+describe('searchMenu', () => {
+  const menu = ['Café Malt Latte', 'Kopi Kenangan Mantan', 'Matcha Latte', 'Matcha Espresso'].map((name, i) => ({ id: String(i), name, categoryId: 'c', prices: { R: 1 }, sortOrder: i }))
+  const names = (q: string) => searchMenu(menu, q).map((m) => m.name)
+
+  test('ignores case, accents and extra spaces', () => {
+    expect(names('  cafe  MALT ')).toEqual(['Café Malt Latte'])
+  })
+  test('needs every word, in any order, and matches partial words', () => {
+    expect(names('latte mat')).toEqual(['Matcha Latte'])
+    expect(names('mant')).toEqual(['Kopi Kenangan Mantan'])
+  })
+  test('returns nothing when no name matches', () => {
+    expect(names('teh tarik')).toEqual([])
+  })
 })

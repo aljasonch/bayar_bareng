@@ -10,6 +10,7 @@ import ScanReceipt from '@/components/flow/ScanReceipt'
 import PersonChip from '@/components/ui/PersonChip'
 import { useCatalog } from '@/lib/catalog/use-catalog'
 import { repriceForOutlet } from '@/lib/catalog/menu-item'
+import { createId } from '@/lib/id'
 import { formatRp } from '@/lib/money'
 import type { Outlet } from '@/lib/types'
 
@@ -36,6 +37,8 @@ function KopkenItems(ctx: FlowCtx & { catalogState: ReturnType<typeof useCatalog
               key={o}
               type="button"
               aria-pressed={bill.outlet === o}
+              // Menu items on the bill need the menu to get their new price.
+              disabled={!catalog && bill.items.some((it) => it.catalog)}
               onClick={() => setOutlet(o)}
               className={`option-card p-3 text-sm ${bill.outlet === o ? 'option-card-active' : ''}`}
             >
@@ -58,7 +61,10 @@ function KopkenItems(ctx: FlowCtx & { catalogState: ReturnType<typeof useCatalog
             </button>
           </div>
         ) : !catalog ? (
-          <div className="card anim-shimmer h-14" aria-label="Memuat menu" />
+          <div role="status" aria-label="Memuat menu" className="flex gap-2">
+            <span className="skeleton h-9 w-24" />
+            <span className="skeleton h-9 w-28" />
+          </div>
         ) : bill.people.length === 0 ? (
           <p className="text-sm text-muted">Tambahkan orang dulu, lalu pilih pesanan masing-masing.</p>
         ) : (
@@ -76,12 +82,11 @@ function KopkenItems(ctx: FlowCtx & { catalogState: ReturnType<typeof useCatalog
 
       {catalog && person && (
         <MenuPicker
-          open
           personName={person.name}
           catalog={catalog}
           outlet={bill.outlet}
           onClose={() => setForPerson(null)}
-          onAdd={(item, qty) => dispatch({ type: 'addItems', items: Array.from({ length: qty }, () => ({ ...item, id: crypto.randomUUID(), assignees: [person.id] })) })}
+          onAdd={(item, qty) => dispatch({ type: 'addItems', items: Array.from({ length: qty }, () => ({ ...item, id: createId(), assignees: [person.id] })) })}
         />
       )}
     </div>

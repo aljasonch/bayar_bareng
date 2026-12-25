@@ -1,3 +1,4 @@
+import { createId } from '@/lib/id'
 import type { AppPromo, Bill, BillItem, BillMode, Fees, Outlet, PaymentPromo, Person, PromoCombo } from '@/lib/types'
 
 export type BillAction =
@@ -19,7 +20,7 @@ export type BillAction =
 
 export function initialBill(mode: BillMode): Bill {
   return {
-    id: crypto.randomUUID(),
+    id: createId(),
     mode,
     outlet: 'normal',
     date: new Date().toLocaleDateString('en-CA'),

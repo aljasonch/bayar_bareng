@@ -1,46 +1,49 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, setDoc } from 'firebase/firestore'
 import { db } from '@/lib/firebase/client'
 
-/** A collection ordered by sortOrder, with reload() to call after writes. */
+/** A collection ordered by sortOrder, with a refresh after writes made through run(). */
 export function useCollection<T extends { id: string }>(name: string) {
   const [items, setItems] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const busy = useRef(false)
 
-  const reload = useCallback(async () => {
-    setLoading(true)
+  const reload = useCallback(
+    () => Promise.resolve()
+      .then(() => getDocs(query(collection(db, name), orderBy('sortOrder'))))
+      .then((snap) => {
+        setItems(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as T))
+        setError('')
+      })
+      .catch((e) => setError(errorText(e)))
+      .finally(() => setLoading(false)),
+    [name],
+  )
+
+  async function run(fn: () => Promise<unknown>) {
+    // A double tap on "Simpan" must not create the document twice.
+    if (busy.current) return
+    busy.current = true
     try {
-      const snap = await getDocs(query(collection(db, name), orderBy('sortOrder')))
-      setItems(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as T))
+      await fn()
       setError('')
+      setLoading(true)
+      await reload()
     } catch (e) {
       setError(errorText(e))
     } finally {
-      setLoading(false)
+      busy.current = false
     }
-  }, [name])
-
-  const run = useCallback(
-    async (fn: () => Promise<unknown>) => {
-      try {
-        await fn()
-        setError('')
-        await reload()
-      } catch (e) {
-        setError(errorText(e))
-      }
-    },
-    [reload],
-  )
+  }
 
   useEffect(() => {
     reload()
   }, [reload])
 
-  return { items, loading, error, setError, reload, run }
+  return { items, loading, error, setError, run }
 }
 
 /** Create (no id) or overwrite (id) a document. The id field itself is never stored. */

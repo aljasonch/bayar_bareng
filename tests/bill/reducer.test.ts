@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { billReducer, initialBill } from '@/lib/bill/reducer'
 import type { BillItem, PromoCombo } from '@/lib/types'
 
@@ -13,6 +13,23 @@ describe('billReducer', () => {
     expect(b.fees).toEqual({ delivery: 0, others: [] })
     expect(b.appPromo).toEqual({ kind: 'none' })
     expect(b.paymentPromo).toEqual({ kind: 'none' })
+  })
+
+  test('creates distinct bill UUIDs when a browser only exposes getRandomValues', () => {
+    const getRandomValues = crypto.getRandomValues.bind(crypto)
+    vi.stubGlobal('crypto', { getRandomValues })
+
+    try {
+      const first = initialBill('kopken').id
+      const second = initialBill('umum').id
+      const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+      expect(first).toMatch(uuidV4)
+      expect(second).toMatch(uuidV4)
+      expect(first).not.toBe(second)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   test('removePerson also removes them from item assignees', () => {

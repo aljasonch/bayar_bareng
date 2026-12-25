@@ -46,24 +46,13 @@ To run the rules tests (requires **Java 21+**):
 pnpm test:rules
 ```
 
-### 3. Move the menu from Supabase (one time)
-
-The script reads the old Supabase tables and writes them to Firestore. It also seeds the four default promo combos if none exist.
-
-```bash
-node --env-file=.env scripts/migrate-supabase-to-firestore.mjs --dry-run
-GOOGLE_APPLICATION_CREDENTIALS=service-account.json node --env-file=.env scripts/migrate-supabase-to-firestore.mjs
-```
-
-Download `service-account.json` from Firebase → Project settings → Service accounts. Keep it out of git. The script can be re-run safely.
-
-### 4. Gemini (receipt scan)
+### 3. Gemini (receipt scan)
 
 Get an API key from Google AI Studio and set `GEMINI_API_KEY` (server only). `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`.
 
 On the free tier, Google may use request content to improve its products. Kopi Kenangan receipts include the customer's name.
 
-### 5. Run
+### 4. Run
 
 ```bash
 pnpm dev     # http://localhost:3000

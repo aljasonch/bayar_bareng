@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { collection, getCountFromServer, query, where } from 'firebase/firestore'
 import { db } from '@/lib/firebase/client'
-import { removeDoc, saveDoc, useCollection } from '@/lib/admin/firestore'
+import { errorText, removeDoc, saveDoc, useCollection } from '@/lib/admin/firestore'
 import type { Category } from '@/lib/types'
 
 const EMPTY = { id: '', name: '', sortOrder: 0 }
@@ -22,7 +22,8 @@ export default function CategoriesPage() {
   }
 
   async function remove(c: Category) {
-    const used = await getCountFromServer(query(collection(db, 'menuItems'), where('categoryId', '==', c.id)))
+    const used = await getCountFromServer(query(collection(db, 'menuItems'), where('categoryId', '==', c.id))).catch((e) => setError(errorText(e)))
+    if (!used) return
     if (used.data().count > 0) return setError(`"${c.name}" masih dipakai ${used.data().count} menu. Pindahkan menunya dulu.`)
     if (!window.confirm(`Hapus kategori "${c.name}"?`)) return
     run(() => removeDoc('categories', c.id))
@@ -39,8 +40,8 @@ export default function CategoriesPage() {
       {error && <p className="text-sm text-danger">{error}</p>}
 
       {form && (
-        <form onSubmit={save} className="card grid gap-3 p-4 sm:grid-cols-[1fr_8rem_auto]">
-          <input className="field" placeholder="Nama kategori" aria-label="Nama kategori" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+        <form key={form.id} onSubmit={save} className="card grid gap-3 p-4 sm:grid-cols-[1fr_8rem_auto]">
+          <input autoFocus className="field" placeholder="Nama kategori" aria-label="Nama kategori" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           <input className="field num" type="number" aria-label="Urutan" value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) })} />
           <div className="flex gap-2">
             <button className="btn-primary">Simpan</button>

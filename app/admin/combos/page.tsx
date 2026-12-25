@@ -42,9 +42,9 @@ export default function CombosPage() {
       {error && <p className="text-sm text-danger">{error}</p>}
 
       {form && (
-        <form onSubmit={save} className="card space-y-4 p-4">
+        <form key={form.id} onSubmit={save} className="card space-y-4 p-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_12rem_6rem]">
-            <input className="field" placeholder="Nama combo" aria-label="Nama combo" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            <input autoFocus className="field" placeholder="Nama combo" aria-label="Nama combo" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
             <select className="field" aria-label="Tipe order" value={form.orderType} onChange={(e) => setForm({ ...form, orderType: e.target.value as PromoCombo['orderType'] })}>
               {ORDER_TYPES.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>

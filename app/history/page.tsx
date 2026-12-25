@@ -1,17 +1,17 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ChevronDown, Trash2 } from 'lucide-react'
 import ResultView from '@/components/flow/ResultView'
+import { toast } from '@/components/ui/Toaster'
 import { deleteFromHistory, getHistory, type HistoryEntry } from '@/lib/storage/history'
 import { formatBillDate } from '@/lib/bill/whatsapp'
 import { formatRp } from '@/lib/money'
-
-const noop = () => () => {}
+import { useMounted } from '@/lib/use-mounted'
 
 export default function HistoryPage() {
-  const mounted = useSyncExternalStore(noop, () => true, () => false)
+  const mounted = useMounted()
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const list = entries ?? (mounted ? getHistory() : [])
@@ -35,11 +35,11 @@ export default function HistoryPage() {
         )}
 
         <ul className="mt-5 space-y-3">
-          {list.map(({ bill, totals }) => {
+          {list.map(({ bill, totals }, n) => {
             const isOpen = open === bill.id
             const sum = totals.perPerson.reduce((s, p) => s + p.final, 0)
             return (
-              <li key={bill.id} data-theme={bill.mode === 'kopken' ? 'kopken' : undefined}>
+              <li key={bill.id} data-theme={bill.mode === 'kopken' ? 'kopken' : undefined} className="anim-rise" style={{ '--stagger': Math.min(n, 8) } as CSSProperties}>
                 <div className="card">
                   <button type="button" className="flex w-full items-center gap-3 p-4 text-left" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : bill.id)}>
                     <span className="min-w-0 flex-1">
@@ -60,6 +60,7 @@ export default function HistoryPage() {
                         onClick={() => {
                           deleteFromHistory(bill.id)
                           setEntries(getHistory())
+                          toast('Tagihan dihapus dari riwayat')
                         }}
                       >
                         <Trash2 size={16} /> Hapus dari riwayat

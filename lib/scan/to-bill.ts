@@ -1,4 +1,5 @@
 import { SIZE_LABEL } from '@/lib/catalog/menu-item'
+import { createId } from '@/lib/id'
 import { matchCatalogItem } from '@/lib/scan/match'
 import type { AppPromo, BillItem, Catalog, Fees, Outlet, ScannedReceipt } from '@/lib/types'
 
@@ -12,9 +13,9 @@ export function receiptToBill(r: ScannedReceipt, catalog: Catalog, outlet: Outle
   const items: BillItem[] = r.items.flatMap((line) =>
     unitPrices(line.lineTotal, line.qty).map((price): BillItem => {
       const match = matchCatalogItem(line.name, price, catalog, outlet)
-      if (!match) return { id: crypto.randomUUID(), name: line.name, price, ...(line.note && { detail: line.note }), needsCheck: true, assignees: [] }
+      if (!match) return { id: createId(), name: line.name, price, ...(line.note && { detail: line.note }), needsCheck: true, assignees: [] }
       return {
-        id: crypto.randomUUID(),
+        id: createId(),
         name: match.menuItem.name,
         price,
         detail: [SIZE_LABEL[match.size], line.note].filter(Boolean).join(' · '),
@@ -23,7 +24,7 @@ export function receiptToBill(r: ScannedReceipt, catalog: Catalog, outlet: Outle
     }),
   )
 
-  const fees: Fees = { delivery: r.deliveryFee, others: r.otherFees.map((f) => ({ id: crypto.randomUUID(), ...f })) }
+  const fees: Fees = { delivery: r.deliveryFee, others: r.otherFees.map((f) => ({ id: createId(), ...f })) }
 
   const appPromo: AppPromo =
     r.promo > 0

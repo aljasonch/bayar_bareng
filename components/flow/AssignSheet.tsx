@@ -3,6 +3,7 @@
 import Sheet from '@/components/ui/Sheet'
 import PersonChip from '@/components/ui/PersonChip'
 import MoneyInput from '@/components/ui/MoneyInput'
+import { toast } from '@/components/ui/Toaster'
 import { formatRp } from '@/lib/money'
 import type { FlowCtx } from '@/components/flow/SplitFlow'
 
@@ -53,11 +54,19 @@ export default function AssignSheet({ bill, dispatch, itemId, onClose }: Props) 
               Nama
               <input className="field mt-1" value={item.name} onChange={(e) => dispatch({ type: 'updateItem', item: { ...item, name: e.target.value } })} />
             </label>
-            <MoneyInput label="Harga" value={item.price} onChange={(price) => dispatch({ type: 'updateItem', item: { ...item, price, needsCheck: false } })} />
+            {/* No catalog link any more: switching outlet would put the menu price back. */}
+            <MoneyInput label="Harga" value={item.price} onChange={(price) => dispatch({ type: 'updateItem', item: { ...item, price, catalog: undefined, needsCheck: false } })} />
           </div>
 
           <div className="flex gap-2">
-            <button type="button" className="btn-primary flex-1" onClick={onClose}>
+            <button
+              type="button"
+              className="btn-primary flex-1"
+              onClick={() => {
+                if (item.needsCheck) dispatch({ type: 'updateItem', item: { ...item, needsCheck: false } })
+                onClose()
+              }}
+            >
               Selesai
             </button>
             <button
@@ -65,6 +74,7 @@ export default function AssignSheet({ bill, dispatch, itemId, onClose }: Props) 
               className="btn-ghost text-danger"
               onClick={() => {
                 dispatch({ type: 'removeItem', id: item.id })
+                toast(`${item.name || 'Item'} dihapus`)
                 onClose()
               }}
             >

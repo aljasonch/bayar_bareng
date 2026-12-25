@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useReducer, useState, useSyncExternalStore, type Dispatch, type ReactNode } from 'react'
+import { useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import FeesEditor from '@/components/flow/FeesEditor'
@@ -11,7 +11,8 @@ import { billReducer, initialBill, type BillAction } from '@/lib/bill/reducer'
 import { computeBill } from '@/lib/bill/compute'
 import { validateBill, type BillValidation } from '@/lib/bill/validate'
 import { formatRp } from '@/lib/money'
-import { clearDraft, loadDraft, saveDraft } from '@/lib/storage/draft'
+import { clearDraft, loadDraft, saveDraft, type Step } from '@/lib/storage/draft'
+import { useMounted } from '@/lib/use-mounted'
 import type { Bill, BillMode, BillTotals, PromoCombo } from '@/lib/types'
 
 export type FlowCtx = {
@@ -22,15 +23,13 @@ export type FlowCtx = {
   goTo: (step: Step) => void
 }
 
-const noop = () => () => {}
-
-export type Step = 'items' | 'promo' | 'result'
-
 const STEPS: { id: Step; label: string }[] = [
   { id: 'items', label: 'Pesanan' },
   { id: 'promo', label: 'Promo & biaya' },
   { id: 'result', label: 'Tagihan' },
 ]
+
+const indexOf = (step: Step) => STEPS.findIndex((s) => s.id === step)
 
 type Props = {
   mode: BillMode
@@ -43,7 +42,12 @@ type Props = {
 export default function SplitFlow({ mode, title, headerClassName = '', combos, itemsStep }: Props) {
   // The draft (sessionStorage) brings the bill back after a reload or an accidental back gesture.
   const [bill, dispatch] = useReducer(billReducer, mode, (m: BillMode) => loadDraft(m)?.bill ?? initialBill(m))
-  const [step, setStep] = useState<Step>(() => loadDraft(mode)?.step ?? 'items')
+  // `back` only picks the direction the next step slides in from.
+  const [{ step, back }, setStep] = useReducer(
+    (prev: { step: Step; back: boolean }, to: Step) => (to === prev.step ? prev : { step: to, back: indexOf(to) < indexOf(prev.step) }),
+    mode,
+    (m: BillMode) => ({ step: loadDraft(m)?.step ?? 'items', back: false }),
+  )
   const totals = useMemo(() => computeBill(bill), [bill])
   const validation = useMemo(() => validateBill(bill), [bill])
 
@@ -52,22 +56,33 @@ export default function SplitFlow({ mode, title, headerClassName = '', combos, i
     else clearDraft(bill.mode)
   }, [bill, step])
 
-  // Each forward step gets a history entry, so the phone's back gesture goes back one step instead of leaving.
+  const stepIndex = indexOf(step)
+
+  // Each step has its own history entry, in order, so the phone's back gesture goes back one step instead of leaving.
+  // Moving back in the app walks the same entries, and a restored draft gets the entries before it.
+  // Keep Next's own history.state: it reloads the page on entries that lack it.
   useEffect(() => {
-    const onPop = (e: PopStateEvent) => setStep((e.state?.bilbilStep as Step | undefined) ?? 'items')
+    const at = STEPS.findIndex((s) => s.id === history.state?.bilbilStep)
+    if (at < 0) history.replaceState({ ...history.state, bilbilStep: 'items' }, '')
+    const from = Math.max(at, 0)
+    if (stepIndex < from) history.go(stepIndex - from)
+    else STEPS.slice(from + 1, stepIndex + 1).forEach((s) => history.pushState({ ...history.state, bilbilStep: s.id }, ''))
+  }, [stepIndex])
+
+  useEffect(() => {
+    // An unfinished bill (e.g. browser forward after "Nota baru") only has the items step.
+    const onPop = (e: PopStateEvent) => setStep((validation.ok && (e.state?.bilbilStep as Step | undefined)) || 'items')
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [])
+  }, [validation.ok])
 
   const goTo = (s: Step) => {
-    if (STEPS.findIndex((x) => x.id === s) > STEPS.findIndex((x) => x.id === step)) history.pushState({ bilbilStep: s }, '')
     setStep(s)
     window.scrollTo({ top: 0 })
   }
   const ctx: FlowCtx = { bill, dispatch, totals, validation, goTo }
-  const stepIndex = STEPS.findIndex((s) => s.id === step)
   // Client-only: the bill uses random ids, today's date and localStorage, none of which exist on the server.
-  const mounted = useSyncExternalStore(noop, () => true, () => false)
+  const mounted = useMounted()
   if (!mounted) return null
 
   return (
@@ -96,7 +111,9 @@ export default function SplitFlow({ mode, title, headerClassName = '', combos, i
                 aria-current={s.id === step ? 'step' : undefined}
                 className="flex-1 text-left disabled:cursor-default"
               >
-                <span className={`block h-1 rounded-full transition-colors ${i <= stepIndex ? 'bg-current' : 'bg-current opacity-20'}`} />
+                <span className="step-track">
+                  <span className={`step-fill ${i <= stepIndex ? '' : 'scale-x-0'}`} />
+                </span>
                 <span className={`mt-1.5 block text-xs ${s.id === step ? 'font-medium' : 'opacity-60'}`}>{s.label}</span>
               </button>
             ))}
@@ -105,33 +122,35 @@ export default function SplitFlow({ mode, title, headerClassName = '', combos, i
       </header>
 
       <main className="mx-auto max-w-lg px-5 pt-5">
-        {step === 'items' && itemsStep(ctx)}
-        {step === 'promo' && (
-          <div className="space-y-8">
-            {combos ? (
-              <>
-                <PromoPicker {...ctx} combos={combos} />
-                <FeesEditor {...ctx} />
-              </>
-            ) : (
-              <>
-                <FeesEditor {...ctx} />
-                <PromoPicker {...ctx} />
-              </>
-            )}
-            <BillMeta {...ctx} />
-          </div>
-        )}
-        {step === 'result' && (
-          <ResultView
-            bill={bill}
-            totals={totals}
-            onReset={() => {
-              dispatch({ type: 'reset' })
-              goTo('items')
-            }}
-          />
-        )}
+        <div key={step} className={`anim-step ${back ? 'anim-step-back' : ''}`}>
+          {step === 'items' && itemsStep(ctx)}
+          {step === 'promo' && (
+            <div className="space-y-8">
+              {combos ? (
+                <>
+                  <PromoPicker {...ctx} combos={combos} />
+                  <FeesEditor {...ctx} />
+                </>
+              ) : (
+                <>
+                  <FeesEditor {...ctx} />
+                  <PromoPicker {...ctx} />
+                </>
+              )}
+              <BillMeta {...ctx} />
+            </div>
+          )}
+          {step === 'result' && (
+            <ResultView
+              bill={bill}
+              totals={totals}
+              onReset={() => {
+                dispatch({ type: 'reset' })
+                goTo('items')
+              }}
+            />
+          )}
+        </div>
       </main>
 
       {step !== 'result' && (
@@ -141,7 +160,9 @@ export default function SplitFlow({ mode, title, headerClassName = '', combos, i
               <div className="text-xs text-muted">
                 {bill.people.length} orang · {bill.items.length} item
               </div>
-              <div className="num text-lg font-semibold">{formatRp(totals.paid)}</div>
+              <div key={totals.paid} className="num anim-bump origin-left text-lg font-semibold">
+                {formatRp(totals.paid)}
+              </div>
             </div>
             {step === 'items' ? (
               <button type="button" className="btn-primary min-h-12" disabled={!validation.ok} onClick={() => goTo('promo')}>

@@ -60,7 +60,8 @@ export function parseScannedReceipt(raw: unknown): ScannedReceipt {
   const items = (r.items as unknown[]).map((entry, i) => {
     const it = (entry ?? {}) as Record<string, unknown>
     const qty = int(it.qty, `jumlah item ${i + 1}`, 1)
-    if (qty < 1) fail(`Jumlah item ${i + 1} tidak valid.`)
+    // Each unit becomes its own item, so a price misread as the quantity would freeze the page.
+    if (qty < 1 || qty > 99) fail(`Jumlah item ${i + 1} tidak valid.`)
     const note = text(it.note)
     return { qty, name: text(it.name) || `Item ${i + 1}`, ...(note && { note }), lineTotal: int(it.lineTotal, `harga item ${i + 1}`) }
   })
@@ -79,7 +80,8 @@ export function parseScannedReceipt(raw: unknown): ScannedReceipt {
     ...(/^\d{4}-\d{2}-\d{2}$/.test(date) && { date }),
     items,
     subtotal: int(r.subtotal, 'subtotal'),
-    promo: int(r.promo, 'promo', 0),
+    // Receipts print the promo as "-34.000"; the bill needs the positive amount.
+    promo: Math.abs(int(r.promo, 'promo', 0)),
     deliveryFee: int(r.deliveryFee, 'ongkir', 0),
     otherFees,
     total: int(r.total, 'total'),

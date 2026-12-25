@@ -1,8 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { AlertTriangle, Camera, Plus, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, Camera, Plus, ReceiptText, X } from 'lucide-react'
 import MoneyInput from '@/components/ui/MoneyInput'
+import Stepper from '@/components/ui/Stepper'
+import { toast } from '@/components/ui/Toaster'
 import { checkReceipt } from '@/lib/scan/check'
 import { receiptToBill } from '@/lib/scan/to-bill'
 import { formatRp } from '@/lib/money'
@@ -28,6 +30,42 @@ async function shrink(file: File): Promise<File> {
   } catch {
     return file
   }
+}
+
+const READING = ['Membaca struk…', 'Mencatat item dan harganya…', 'Masih dibaca, tunggu sebentar ya…']
+
+/** While the AI reads: shimmering status text above a receipt-shaped skeleton. */
+function ReadingReceipt() {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setN((x) => Math.min(x + 1, READING.length - 1)), 3500)
+    return () => clearInterval(t)
+  }, [])
+
+  return (
+    <section className="card p-4">
+      <div className="flex items-center gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-accent text-onAccent">
+          <ReceiptText size={20} className="anim-beat" />
+        </span>
+        <p role="status" className="font-medium">
+          <span className="anim-text-shimmer">{READING[n]}</span>
+        </p>
+      </div>
+      <div className="mt-5 space-y-3.5" aria-hidden>
+        {['w-1/2', 'w-2/3', 'w-2/5'].map((w) => (
+          <div key={w} className="flex justify-between">
+            <span className={`skeleton h-3.5 ${w}`} />
+            <span className="skeleton h-3.5 w-16" />
+          </div>
+        ))}
+        <div className="flex justify-between border-t border-dashed border-line pt-3.5">
+          <span className="skeleton h-4 w-16" />
+          <span className="skeleton h-4 w-24" />
+        </div>
+      </div>
+    </section>
+  )
 }
 
 /** Upload a Kopi Kenangan receipt, let the user correct what the AI read, then load it into the bill. */
@@ -64,10 +102,13 @@ export default function ScanReceipt({ bill, dispatch, catalog, combos }: Props) 
     if (receipt.date) dispatch({ type: 'setMeta', date: receipt.date })
     setReceipt(null)
     setStatus('idle')
+    toast(`${out.items.length} item masuk dari struk, tinggal dibagi`)
   }
 
   const set = (patch: Partial<ScannedReceipt>) => receipt && setReceipt({ ...receipt, ...patch })
   const check = receipt && checkReceipt(receipt)
+
+  if (status === 'reading') return <ReadingReceipt />
 
   if (status === 'review' && receipt && check) {
     return (
@@ -96,7 +137,7 @@ export default function ScanReceipt({ bill, dispatch, catalog, combos }: Props) 
 
         <ul className="space-y-2">
           {receipt.items.map((it, i) => (
-            <li key={i} className="grid grid-cols-[3rem_1fr_auto] items-center gap-2 rounded-2xl bg-bg/60 p-2">
+            <li key={i} className="grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-2xl bg-bg/60 p-2">
               <input
                 className="field col-span-3"
                 placeholder="Nama item"
@@ -104,13 +145,7 @@ export default function ScanReceipt({ bill, dispatch, catalog, combos }: Props) 
                 value={it.name}
                 onChange={(e) => set({ items: receipt.items.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })}
               />
-              <input
-                className="field num px-2 text-center"
-                inputMode="numeric"
-                aria-label={`Jumlah item ${i + 1}`}
-                value={it.qty}
-                onChange={(e) => set({ items: receipt.items.map((x, j) => (j === i ? { ...x, qty: Math.max(1, Number(e.target.value.replace(/\D/g, '')) || 1) } : x)) })}
-              />
+              <Stepper label={`Jumlah item ${i + 1}`} value={it.qty} onChange={(qty) => set({ items: receipt.items.map((x, j) => (j === i ? { ...x, qty } : x)) })} />
               <MoneyInput aria-label={`Harga item ${i + 1}`} value={it.lineTotal} onChange={(lineTotal) => set({ items: receipt.items.map((x, j) => (j === i ? { ...x, lineTotal } : x)) })} />
               <button type="button" className="p-1.5 text-muted hover:text-ink" aria-label={`Hapus item ${i + 1}`} onClick={() => set({ items: receipt.items.filter((_, j) => j !== i) })}>
                 <X size={16} />
@@ -160,15 +195,14 @@ export default function ScanReceipt({ bill, dispatch, catalog, combos }: Props) 
       />
       <button
         type="button"
-        disabled={status === 'reading'}
         onClick={() => input.current?.click()}
-        className={`card relative flex w-full items-center gap-3 overflow-hidden p-4 text-left transition-colors hover:border-accent/50 ${status === 'reading' ? 'anim-shimmer' : ''}`}
+        className="card flex w-full items-center gap-3 p-4 text-left hover:border-accent/50"
       >
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-accent text-onAccent">
           <Camera size={20} />
         </span>
         <span>
-          <span className="block font-medium">{status === 'reading' ? 'Membaca struk…' : bill.items.length ? 'Scan ulang (ganti pesanan)' : 'Scan struk'}</span>
+          <span className="block font-medium">{bill.items.length ? 'Scan ulang (ganti pesanan)' : 'Scan struk'}</span>
           <span className="block text-sm text-muted">Screenshot struk dari aplikasi Kopi Kenangan</span>
         </span>
       </button>
